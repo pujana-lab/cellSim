@@ -106,17 +106,17 @@ def render_figure4():
         wspace=0.38, hspace=0.35
     )
 
-    params = ["high_delta_over_xi", "low_delta", "high_delta", "neoplastic_div_rate"]
+    params = ["xi", "low_delta", "high_delta_over_xi", "neoplastic_div_rate"]
     param_labels = {
-        "high_delta_over_xi": r"$\delta_{\rm high} / \xi$",
+        "xi": r"$\xi$",
         "low_delta": r"$\delta_{\rm low}$",
-        "high_delta": r"$\delta_{\rm high}$",
+        "high_delta_over_xi": r"$\delta_{\rm high} / \xi$",
         "neoplastic_div_rate": r"$\nu$",
     }
     priors_range = {
-        "high_delta_over_xi": (0.0, 0.035),
+        "xi": (1.0, 50.0),
         "low_delta": (0.05, 0.25),
-        "high_delta": (0.10, 0.50),
+        "high_delta_over_xi": (0.0, 0.035),
         "neoplastic_div_rate": (0.05, 0.60),
     }
 
@@ -254,10 +254,12 @@ def render_figure4():
 
     out_fig4_png = RESULTS_DIR / "Figure4.png"
     out_fig4_pdf = RESULTS_DIR / "Figure4.pdf"
+    out_fig4_eps = RESULTS_DIR / "Figure4.eps"
     plt.savefig(out_fig4_png, dpi=300, bbox_inches="tight")
     plt.savefig(out_fig4_pdf, bbox_inches="tight")
+    plt.savefig(out_fig4_eps, format="eps", bbox_inches="tight")
     plt.close()
-    print(f"Figure 4 guardada en:\n  -> {out_fig4_png}")
+    print(f"Figure 4 guardada en:\n  -> {out_fig4_png}\n  -> {out_fig4_pdf}\n  -> {out_fig4_eps}")
 
 
 def render_figure3():
@@ -421,10 +423,12 @@ def render_figure3():
 
     out_pdf = RESULTS_DIR / "Figure3.pdf"
     out_png = RESULTS_DIR / "Figure3.png"
+    out_eps = RESULTS_DIR / "Figure3.eps"
     plt.savefig(out_pdf, bbox_inches="tight")
     plt.savefig(out_png, dpi=300, bbox_inches="tight")
+    plt.savefig(out_eps, format="eps", bbox_inches="tight")
     plt.close()
-    print(f"Figure 3 guardada en:\n  -> {out_png}")
+    print(f"Figure 3 guardada en:\n  -> {out_png}\n  -> {out_pdf}\n  -> {out_eps}")
 
 
 def render_stage_dynamics():
@@ -522,10 +526,12 @@ def render_stage_dynamics():
 
     out_png = RESULTS_DIR / "Figure_stage_dynamics.png"
     out_pdf = RESULTS_DIR / "Figure_stage_dynamics.pdf"
+    out_eps = RESULTS_DIR / "Figure_stage_dynamics.eps"
     plt.savefig(out_png, dpi=300, bbox_inches="tight")
     plt.savefig(out_pdf, bbox_inches="tight")
+    plt.savefig(out_eps, format="eps", bbox_inches="tight")
     plt.close()
-    print(f"Figure stage dynamics guardada en:\n  -> {out_png}")
+    print(f"Figure stage dynamics guardada en:\n  -> {out_png}\n  -> {out_pdf}\n  -> {out_eps}")
 
 
 def main():
