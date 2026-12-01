@@ -53,7 +53,7 @@ namespace domain {
         void setId(std::uint64_t id);
         [[nodiscard]] std::uint64_t id() const;
 
-        // Get all live cells
+        // Get biologically viable cells; excludes cells awaiting physical removal.
         [[nodiscard]] std::vector<ICell*> getLiveCells();
 
         // Get all cells with specific CellLifeStage (requires dynamic_cast to AgenticCell)

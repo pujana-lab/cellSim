@@ -136,10 +136,35 @@ TEST_F(TissueHomeostasisTest, ReplenishesDeficitAndDiscardsSurplusDaughtersAtCar
     EXPECT_EQ(tissue.size(), 10u);
     EXPECT_EQ(tissue.lastBirthCount(), 4);
 
-    // Cycle 2: Now that population is at capacity (10), pre-cycle contact inhibition is active.
-    // Zero births should occur.
+    // Cycle 2: division attempts occur, but all surplus daughters are discarded.
     tissue.live();
     EXPECT_EQ(tissue.size(), 10u);
     EXPECT_EQ(tissue.lastBirthCount(), 0);
+}
+
+TEST_F(TissueHomeostasisTest, SameCycleReplacementAtCapacityExcludesNonViableCells) {
+    Tissue tissue(logger_);
+    tissue.setMaxHealthyCells(2);
+    for (int i = 0; i < 2; ++i) {
+        auto genome = genome_factory::makeDefaultGenome(
+            {{"BRCA1", i == 0 ? 1.0 : 0.0}, {"TP53", 0.0}},
+            {{"BRCA1", 0.0}, {"TP53", 0.0}}, logger_);
+        auto cell = CellFactory::createCustomCell(
+            std::make_unique<adapters::FixedNoise>(CellNoise{0.0}),
+            genome, 0.0, 0.0, 1.0, 0.0, false, 2.0, 5.0, logger_);
+        tissue.addCell(std::move(cell));
+    }
+    tissue.live();
+    // One BRCA1-null cell remains stored until the next checkpoint.
+    // Only the viable parent can produce a daughter.
+    EXPECT_EQ(tissue.lastBirthCount(), 1);
+    EXPECT_EQ(tissue.lastDeathCount(), 0);
+    EXPECT_EQ(tissue.size(), 3u);
+    EXPECT_EQ(tissue.getLiveCells().size(), 2u);
+    EXPECT_EQ(tissue.getCellsByStage(CellLifeStage::DEAD).size(), 1u);
+    tissue.live();
+    EXPECT_EQ(tissue.lastDeathCount(), 1);
+    EXPECT_EQ(tissue.getLiveCells().size(), 2u);
+    EXPECT_EQ(tissue.size(), 2u);
 }
 

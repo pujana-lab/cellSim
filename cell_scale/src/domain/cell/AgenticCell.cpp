@@ -281,7 +281,9 @@ namespace domain {
     }
 
     void AgenticCell::phase5_Cytokinesis() {
-        if (is_neoplastic_ || !division_inhibited_) {
+        // A cell made non-viable during mutation cannot reproduce, even
+        // though physical removal occurs at the next integrity checkpoint.
+        if (alive() && (is_neoplastic_ || !division_inhibited_)) {
             pending_daughter_ = attemptDivision();
         } else {
             pending_daughter_ = nullptr;
