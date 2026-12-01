@@ -20,17 +20,10 @@ void Tissue::live() {
         }
     }
 
-    // Pre-cycle: update contact inhibition for healthy cells based on capacity
-    std::size_t current_healthy_count = 0;
-    for (const auto& cell : cells_) {
-        if (cell && !cell->isNeoplastic()) {
-            ++current_healthy_count;
-        }
-    }
-    const bool inhibit_healthy = (max_healthy_cells_ > 0 && current_healthy_count >= max_healthy_cells_);
+    // Allow division attempts; enforce viable-cell capacity after losses.
     for (auto& cell : cells_) {
         if (cell && !cell->isNeoplastic()) {
-            cell->setDivisionInhibited(inhibit_healthy);
+            cell->setDivisionInhibited(false);
         }
     }
 
@@ -66,14 +59,14 @@ void Tissue::live() {
     std::size_t tumoral_count     = 0;
     std::size_t non_tumoral_count = 0;
     for (const auto& cell : cells_) {
-        if (!cell) continue;
+        if (!cell || !cell->alive()) continue;
         if (cell->getCurrentCellLifeStage() == CellLifeStage::TUMORAL)
             ++tumoral_count;
         else
             ++non_tumoral_count;
     }
 
-    if (!cells_.empty() && tumoral_count >= non_tumoral_count) {
+    if (tumoral_count > 0 && tumoral_count >= non_tumoral_count) {
         saturated_ = true;
         last_birth_count_ = 0;
         logger_->logTissue("[Tissue] Tissue saturated (tumoral >= non-tumoral), simulation will stop");
@@ -82,7 +75,7 @@ void Tissue::live() {
 
     int added_birth_count = 0;
     for (auto& daughter : new_daughters) {
-        if (!daughter) continue;
+        if (!daughter || !daughter->alive()) continue;
         if (!daughter->isNeoplastic() && max_healthy_cells_ > 0) {
             if (non_tumoral_count >= max_healthy_cells_) {
                 logger_->logTissue("[Tissue] Normal daughter discarded due to carrying capacity (" +
@@ -140,7 +133,7 @@ std::uint64_t Tissue::id() const {
 std::vector<ICell*> Tissue::getLiveCells() {
     std::vector<ICell*> live;
     for (auto& cell : cells_) {
-        if (cell) {
+        if (cell && cell->alive()) {
             live.push_back(cell.get());
         }
     }
