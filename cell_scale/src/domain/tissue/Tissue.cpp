@@ -1,10 +1,25 @@
 #include "Tissue.h"
 #include "../exception/CellDeathException.h"
 #include "../signal/ApoptosisSignal.h"
+#include "../adapters/StreamKeys.h"
+#include <stdexcept>
 
 namespace domain {
 
+void Tissue::setBackgroundDeath(double probability, std::uint64_t tissue_key) {
+    if (!(probability >= 0.0 && probability <= 1.0))
+        throw std::invalid_argument("invalid background death probability");
+    background_death_ = probability;
+    background_key_ = tissue_key;
+}
+
 void Tissue::live() {
+    ++background_year_;
+    last_background_deaths_ = 0;
+    // Separate keyed uniforms: do not advance any genetic/division RNG streams.
+    const auto year_key = adapters::streams::mix(
+        adapters::streams::mix(0x4247444541544831ULL, background_key_), background_year_);
+
     std::vector<std::size_t> dead_indices;
     std::vector<std::unique_ptr<ICell>> new_daughters;
 
@@ -30,26 +45,42 @@ void Tissue::live() {
     for (std::size_t i = 0; i < cells_.size(); ++i) {
         if (!cells_[i]) continue;
 
+        if (background_death_ > 0.0 && cells_[i]->alive() && !cells_[i]->isNeoplastic()) {
+            const auto key = adapters::streams::mix(year_key, cells_[i]->id());
+            const double u = static_cast<double>(key >> 11) * 0x1.0p-53;
+            if (u < background_death_) {
+                ++last_background_deaths_;
+                dead_indices.push_back(i);
+                continue;
+            }
+        }
         try {
-            cells_[i]->live();
+            if (!cells_[i]->liveNoThrow()) { dead_indices.push_back(i); continue; }
 
             auto daughter = cells_[i]->takePendingDaughter();
             if (daughter) {
-                logger_->logTissue("[Tissue] Cell " + std::to_string(cells_[i]->id()) + " divided");
+                if (logger_->enabled()) logger_->logTissue("[Tissue] Cell " + std::to_string(cells_[i]->id()) + " divided");
                 new_daughters.push_back(std::move(daughter));
             }
         } catch (const CellDeathException& e) {
-            logger_->logTissue("[Tissue] Cell died: " + std::string(e.what()));
+            if (logger_->enabled()) logger_->logTissue("[Tissue] Cell died: " + std::string(e.what()));
             dead_indices.push_back(i);
         } catch (const std::exception& e) {
-            logger_->logTissue("[Tissue] Cell exception: " + std::string(e.what()));
+            if (logger_->enabled()) logger_->logTissue("[Tissue] Cell exception: " + std::string(e.what()));
             dead_indices.push_back(i);
         }
     }
 
     // Remove dead cells (from back to front to preserve indices)
-    for (auto it = dead_indices.rbegin(); it != dead_indices.rend(); ++it) {
-        cells_.erase(cells_.begin() + *it);
+    // Stable compaction (same order as erasing back to front, but linear time).
+    if (!dead_indices.empty()) {
+        std::size_t k = 0, w = 0;
+        for (std::size_t r = 0; r < cells_.size(); ++r) {
+            if (k < dead_indices.size() && dead_indices[k] == r) { ++k; continue; }
+            if (w != r) cells_[w] = std::move(cells_[r]);
+            ++w;
+        }
+        cells_.resize(w);
     }
 
     last_death_count_ = static_cast<int>(dead_indices.size());
@@ -69,7 +100,7 @@ void Tissue::live() {
     if (tumoral_count > 0 && tumoral_count >= non_tumoral_count) {
         saturated_ = true;
         last_birth_count_ = 0;
-        logger_->logTissue("[Tissue] Tissue saturated (tumoral >= non-tumoral), simulation will stop");
+        if (logger_->enabled()) logger_->logTissue("[Tissue] Tissue saturated (tumoral >= non-tumoral), simulation will stop");
         return;
     }
 
@@ -78,7 +109,7 @@ void Tissue::live() {
         if (!daughter || !daughter->alive()) continue;
         if (!daughter->isNeoplastic() && max_healthy_cells_ > 0) {
             if (non_tumoral_count >= max_healthy_cells_) {
-                logger_->logTissue("[Tissue] Normal daughter discarded due to carrying capacity (" +
+                if (logger_->enabled()) logger_->logTissue("[Tissue] Normal daughter discarded due to carrying capacity (" +
                                    std::to_string(max_healthy_cells_) + ")");
                 continue;
             }
@@ -92,14 +123,14 @@ void Tissue::live() {
 
 void Tissue::addCell(std::unique_ptr<ICell> cell) {
     if (!cell) {
-        logger_->logTissue("[Tissue] Attempted to add nullptr cell");
+        if (logger_->enabled()) logger_->logTissue("[Tissue] Attempted to add nullptr cell");
         return;
     }
 
     std::uint64_t cell_id = next_cell_id_.fetch_add(1, std::memory_order_relaxed);
     cell->setId(cell_id);
 
-    logger_->logTissue("[Tissue] Added cell id=" + std::to_string(cell_id));
+    if (logger_->enabled()) logger_->logTissue("[Tissue] Added cell id=" + std::to_string(cell_id));
     cells_.push_back(std::move(cell));
 }
 
@@ -119,7 +150,7 @@ const ICell* Tissue::getCell(std::size_t idx) const {
 
 void Tissue::clear() {
     cells_.clear();
-    logger_->logTissue("[Tissue] Cleared all cells");
+    if (logger_->enabled()) logger_->logTissue("[Tissue] Cleared all cells");
 }
 
 void Tissue::setId(std::uint64_t id) {

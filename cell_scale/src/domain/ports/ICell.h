@@ -14,6 +14,8 @@ namespace domain {
 
         // === Lifecycle ===
         virtual void live() = 0;
+        // Runs one cycle; returns false if the cell died. Default relies on live() exceptions.
+        virtual bool liveNoThrow() { live(); return true; }
         [[nodiscard]] virtual bool alive() const = 0;
 
         // === Genetic Profile (consolidated from IGeneticProfile) ===

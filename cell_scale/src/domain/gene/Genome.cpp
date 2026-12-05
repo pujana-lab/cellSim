@@ -9,13 +9,25 @@ namespace domain {
 // Constructor: takes ownership of genes map via move semantics.
 // Logger is optional; if nullptr, a NullLogger is used by default.
 Genome::Genome(std::unordered_map<std::string, Gene> genes, ports::ILoggerPtr logger)
-    : genes_(std::move(genes)), logger_(logger ? logger : std::make_shared<adapters::NullLogger>()) {}
+    : genes_(std::move(genes)), logger_(logger ? logger : std::make_shared<adapters::NullLogger>()) { refreshCache(); }
+
+Genome::Genome(const Genome& o) : genes_(o.genes_), logger_(o.logger_) { refreshCache(); }
+Genome::Genome(Genome&& o) noexcept : genes_(std::move(o.genes_)), logger_(std::move(o.logger_)) { refreshCache(); o.refreshCache(); }
+Genome& Genome::operator=(const Genome& o) { if (this != &o) { genes_ = o.genes_; logger_ = o.logger_; refreshCache(); } return *this; }
+Genome& Genome::operator=(Genome&& o) noexcept { if (this != &o) { genes_ = std::move(o.genes_); logger_ = std::move(o.logger_); refreshCache(); o.refreshCache(); } return *this; }
+
+void Genome::refreshCache() {
+    auto b = genes_.find(GeneNames::BRCA1); brca1_ = (b == genes_.end()) ? nullptr : &b->second;
+    auto t = genes_.find(GeneNames::TP53);  tp53_  = (t == genes_.end()) ? nullptr : &t->second;
+}
 
 bool Genome::hasGene(const std::string& name) const {
     return genes_.find(name) != genes_.end();
 }
 
 const Gene* Genome::getGene(const std::string& name) const {
+    if (brca1_ && name == GeneNames::BRCA1) return brca1_;
+    if (tp53_ && name == GeneNames::TP53) return tp53_;
     auto it = genes_.find(name);
     if (it == genes_.end()) return nullptr;
     return &it->second;
@@ -60,7 +72,7 @@ void Genome::liveAllGenes(double genomic_instability) {
 void Genome::details() const {
     bool unstable = isUnstable();
     for (const auto& kv : genes_) {
-        logger_->logGenome(kv.second.details(unstable));
+        if (logger_->enabled()) logger_->logGenome(kv.second.details(unstable));
     }
 }
 
@@ -82,7 +94,7 @@ bool Genome::isUnstable() const {
 // ===== Genomic Queries (Information Provider) =====
 
 bool Genome::hasBRCA1Mutation() const {
-    const Gene* brca1 = getGene(GeneNames::BRCA1);
+    const Gene* brca1 = brca1_;
     if (!brca1) {
         return false;  // Gene missing ≠ mutation
     }
@@ -90,7 +102,7 @@ bool Genome::hasBRCA1Mutation() const {
 }
 
 bool Genome::hasTP53Function() const {
-    const Gene* tp53 = getGene(GeneNames::TP53);
+    const Gene* tp53 = tp53_;
     if (!tp53) {
         return false;  // No gene = no function
     }
@@ -99,7 +111,7 @@ bool Genome::hasTP53Function() const {
 }
 
 bool Genome::hasTP53Loss() const {
-    const Gene* tp53 = getGene(GeneNames::TP53);
+    const Gene* tp53 = tp53_;
     if (!tp53) {
         return true;  // Missing = complete loss
     }
@@ -107,7 +119,7 @@ bool Genome::hasTP53Loss() const {
 }
 
 bool Genome::hasTP53Instability() const {
-    const Gene* tp53 = getGene(GeneNames::TP53);
+    const Gene* tp53 = tp53_;
     if (!tp53) {
         return true;  // Missing = instability
     }

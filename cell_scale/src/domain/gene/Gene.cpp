@@ -63,7 +63,7 @@ namespace domain {
         double sample = noise_->next().u01;
         bool should_mutate = sample < threshold;
 
-        logger_->logGenome("[Gene::live] Gene " + name_ + (should_mutate ? " mutating" : " not mutating") +
+        if (logger_->enabled()) logger_->logGenome("[Gene::live] Gene " + name_ + (should_mutate ? " mutating" : " not mutating") +
             " (sample=" + std::to_string(sample) + " " + (should_mutate ? "<" : ">=") + " threshold=" + std::to_string(threshold) + ")");
 
         if (should_mutate) {

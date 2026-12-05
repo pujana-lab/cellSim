@@ -116,7 +116,7 @@ namespace domain {
         std::string cell_is_neoplastic = (isNeoplastic() ? "yes" : "no");
         std::string cell_is_protected = (isNeoplasticProtected() ? "yes" : "no");
 
-        logger_->logCell("[Cell V2 Details] "
+        if (logger_->enabled()) logger_->logCell("[Cell V2 Details] "
                       "Alive: [" + cell_is_alive + "] | "
                       "Neoplastic Protected: [" + cell_is_protected + "] | "
                       "Neoplastic: [" + cell_is_neoplastic + "] | "
@@ -124,7 +124,7 @@ namespace domain {
                       "Age: [" + std::to_string(age_) + "] | "
                       "d1: [" + std::to_string(d1_dna_damage_) + "] | "
                       "d2: [" + std::to_string(d2_immunosuppression_) + "]");
-        logger_->logCell("Genome details:");
+        if (logger_->enabled()) logger_->logCell("Genome details:");
         genome_.details();
     }
 
@@ -164,17 +164,24 @@ namespace domain {
 
     void AgenticCell::live() {
         // Execute one complete cell cycle: 6 phases
-        try {
-            phase0_BaselineAssessment();
-            phase1_G1IntegrityCheckpoint();
-            phase2_ExtrinsicApoptosisCheckpoint();
-            phase3_NuclearDynamics();
-            phase4_CytoplasmicRemodeling();
-            phase5_Cytokinesis();
-        } catch (const CellDeathException& e) {
-            logger_->logCell("[CellDeath] " + std::string(e.what()));
-            throw;
-        }
+        // CellDeathException propagates to Tissue::live(), which records the death.
+        phase0_BaselineAssessment();
+        phase1_G1IntegrityCheckpoint();
+        phase2_ExtrinsicApoptosisCheckpoint();
+        phase3_NuclearDynamics();
+        phase4_CytoplasmicRemodeling();
+        phase5_Cytokinesis();
+    }
+
+    bool AgenticCell::liveNoThrow() {
+        // Same sequence as live(), signalling death by return value instead of an exception.
+        phase0_BaselineAssessment();
+        if (!alive()) return false;          // phase1: intrinsic apoptosis
+        if (phase2_core()) return false;     // extrinsic apoptosis
+        phase3_NuclearDynamics();
+        if (phase4_core()) return false;     // immune surveillance
+        phase5_Cytokinesis();
+        return true;
     }
 
     CellLifeStage AgenticCell::getCurrentCellLifeStage() const {
@@ -186,15 +193,12 @@ namespace domain {
             return CellLifeStage::TUMORAL;
         }
 
-        std::string tp53_status = getTP53();
-        std::string brca1_status = getBRCA1();
-
         auto tp53 = genome_.getGene(GeneNames::TP53);
         auto brca1 = genome_.getGene(GeneNames::BRCA1);
 
         if (!tp53 || !brca1) {
-            logger_->logCell("[Warn] Unexpected genotype: TP53=" + tp53_status +
-                          ", BRCA1=" + brca1_status + ". Defaulting to DEAD.");
+            if (logger_->enabled()) logger_->logCell("[Warn] Unexpected genotype: TP53=" + getTP53() +
+                          ", BRCA1=" + getBRCA1() + ". Defaulting to DEAD.");
             return CellLifeStage::DEAD;
         }
         if (tp53->getStatus().isPartiallyEnabled() &&
@@ -214,8 +218,8 @@ namespace domain {
             return CellLifeStage::UNPROTECTED;
         }
 
-        logger_->logCell("[Warn] Unexpected genotype: TP53=" + tp53_status +
-                      ", BRCA1=" + brca1_status + ". Defaulting to DEAD.");
+        if (logger_->enabled()) logger_->logCell("[Warn] Unexpected genotype: TP53=" + getTP53() +
+                      ", BRCA1=" + getBRCA1() + ". Defaulting to DEAD.");
         return CellLifeStage::DEAD;
     }
 
@@ -231,6 +235,10 @@ namespace domain {
     }
 
     void AgenticCell::phase2_ExtrinsicApoptosisCheckpoint() {
+        if (phase2_core()) throw CellDeathException("extrinsic_apoptosis");
+    }
+
+    bool AgenticCell::phase2_core() {
         while (!incoming_messages_.empty()) {
             auto signal = std::move(incoming_messages_.front());
             incoming_messages_.pop();
@@ -239,19 +247,20 @@ namespace domain {
 
             if (signal->type() == ISignal::Type::Apoptosis) {
                 if (getEffectiveD2() > d2_apoptosis_threshold_) {
-                    logger_->logCell("[Apoptosis] Extrinsic blocked (immune evasion): D2=" +
+                    if (logger_->enabled()) logger_->logCell("[Apoptosis] Extrinsic blocked (immune evasion): D2=" +
                                    std::to_string(d2_immunosuppression_));
                     CellLifeStage current_stage = getCurrentCellLifeStage();
                     if (current_stage == CellLifeStage::PRIMER && !is_neoplastic_) {
                         develop_neoplasm();
                     }
                 } else {
-                    logger_->logCell("[Apoptosis] Extrinsic accepted (immune clearance): D2=" +
+                    if (logger_->enabled()) logger_->logCell("[Apoptosis] Extrinsic accepted (immune clearance): D2=" +
                                    std::to_string(d2_immunosuppression_));
-                    throw CellDeathException("extrinsic_apoptosis");
+                    return true;
                 }
             }
         }
+        return false;
     }
 
     void AgenticCell::phase3_NuclearDynamics() {
@@ -260,6 +269,10 @@ namespace domain {
     }
 
     void AgenticCell::phase4_CytoplasmicRemodeling() {
+        if (phase4_core()) throw CellDeathException("extrinsic_apoptosis_immune_surveillance");
+    }
+
+    bool AgenticCell::phase4_core() {
         InstabilityDeltas deltas = calculateInstabilityDeltas();
 
         d1_dna_damage_ = std::min(deltas.applyToD1(d1_dna_damage_), max_d1_);
@@ -267,22 +280,22 @@ namespace domain {
 
         CellLifeStage current_stage = getCurrentCellLifeStage();
         if (current_stage == CellLifeStage::PRIMER && !is_neoplastic_) {
-            logger_->logCell("[Phase4] PRIMER detected: TP53=" + getTP53() +
+            if (logger_->enabled()) logger_->logCell("[Phase4] PRIMER detected: TP53=" + getTP53() +
                            " D1=" + std::to_string(d1_dna_damage_) +
                            " D2=" + std::to_string(d2_immunosuppression_));
 
             if (getEffectiveD2() > d2_apoptosis_threshold_) {
                 develop_neoplasm();
             } else {
-                logger_->logCell("[Phase4] Cell eliminated by immune surveillance");
-                throw CellDeathException("extrinsic_apoptosis_immune_surveillance");
+                if (logger_->enabled()) logger_->logCell("[Phase4] Cell eliminated by immune surveillance");
+                return true;
             }
         }
+        return false;
     }
 
     void AgenticCell::phase5_Cytokinesis() {
-        // A cell made non-viable during mutation cannot reproduce, even
-        // though physical removal occurs at the next integrity checkpoint.
+        // A cell made non-viable during mutation cannot reproduce.
         if (alive() && (is_neoplastic_ || !division_inhibited_)) {
             pending_daughter_ = attemptDivision();
         } else {
@@ -302,7 +315,7 @@ namespace domain {
         has_evaded_apoptosis_ = true;
         if (founder_lineage_id_ == 0)
             founder_lineage_id_ = cell_id_;
-        logger_->logCell("[Transform] Cell became NEOPLASTIC (is_neoplastic_=true, immortal)");
+        if (logger_->enabled()) logger_->logCell("[Transform] Cell became NEOPLASTIC (is_neoplastic_=true, immortal)");
     }
 
 
@@ -321,7 +334,7 @@ namespace domain {
 
         if (rnd < rate) {
             auto daughter = clone();
-            logger_->logCell("[Division] Daughter created from cell " + std::to_string(cell_id_));
+            if (logger_->enabled()) logger_->logCell("[Division] Daughter created from cell " + std::to_string(cell_id_));
             return daughter;
         }
 
@@ -333,7 +346,13 @@ namespace domain {
     std::unique_ptr<AgenticCell> AgenticCell::clone() const {
         // Generate unique seed for daughter cell based on mother's seed and current state
         // This ensures each daughter has a different random sequence
+        // Legacy: 32-bit seed from mother seed, age and id (original behaviour).
+        // Wide-seed mode: 64-bit key from the mother's key and the daughter ordinal (unique lineage path).
+        const bool keyed = noise_ && noise_->isKeyed();
         unsigned daughter_seed = static_cast<unsigned>(seed_ + age_ + cell_id_);
+        std::unique_ptr<adapters::RandomNoise> daughter_noise = keyed
+            ? adapters::RandomNoise::fromKey(adapters::streams::daughterKey(seed_, daughters_made_++))
+            : std::make_unique<adapters::RandomNoise>(daughter_seed);
 
         // Build configuration objects from current cell state
         InstabilityConfig instability{low_delta_instability_, high_delta_instability_, max_d1_, max_d2_, delta_noise_cv_, kappa_brca1_, age_drift_};
@@ -341,7 +360,7 @@ namespace domain {
         ThresholdConfig thresholds{d1_primer_threshold_, d2_apoptosis_threshold_};
 
         auto daughter = std::make_unique<AgenticCell>(
-            std::make_unique<adapters::RandomNoise>(daughter_seed),
+            std::move(daughter_noise),
             genome_,
             instability,
             division,

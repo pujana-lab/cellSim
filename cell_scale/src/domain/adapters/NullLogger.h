@@ -19,6 +19,8 @@ public:
         // No hace nada
     }
 
+    bool enabled() const override { return false; }
+
     void setVerbose(bool verbose) override {
         // No hace nada
     }
