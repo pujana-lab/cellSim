@@ -46,6 +46,7 @@ namespace domain {
 
         // === ICell interface ===
         void live() override;
+        bool liveNoThrow() override;
         bool alive() const override;
         bool isNeoplastic() const override;
         std::string getTP53() const;
@@ -108,6 +109,7 @@ namespace domain {
 
         // === Cell identity ===
         std::uint64_t seed_ = 0;
+        mutable std::uint64_t daughters_made_ = 0;  // daughter ordinal for wide-seed lineage keys
         std::uint64_t age_ = 0;
         std::uint64_t cell_id_ = static_cast<std::uint64_t>(-1);
 
@@ -171,6 +173,8 @@ namespace domain {
         void phase2_ExtrinsicApoptosisCheckpoint(); // Apoptosis decision based on D2
         void phase3_NuclearDynamics();
         void phase4_CytoplasmicRemodeling(); // ADJUSTED: updates D1 and D2
+        bool phase2_core(); // returns true if the cell dies
+        bool phase4_core(); // returns true if the cell dies
         void phase5_Cytokinesis();
 
         // === Private helper methods ===

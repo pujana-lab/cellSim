@@ -24,6 +24,7 @@ add_executable(unit_tests
         RunBootstrappingTest.cpp
         TissueScaleSimulatorTest.cpp
         TissueHomeostasisTest.cpp
+        Turnover10ParamsTest.cpp
 )
 
 target_include_directories(unit_tests PRIVATE

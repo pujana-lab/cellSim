@@ -12,6 +12,10 @@ class Genome : public ports::ILoggeable {
 public:
     // Constructor accepts a map (name -> Gene) and stores it internally.
     explicit Genome(std::unordered_map<std::string, Gene> genes = {}, ports::ILoggerPtr logger = nullptr);
+    Genome(const Genome& o);
+    Genome(Genome&& o) noexcept;
+    Genome& operator=(const Genome& o);
+    Genome& operator=(Genome&& o) noexcept;
 
     // ILoggeable implementation
     [[nodiscard]] std::string getLogCategory() const override { return "GENOME"; }
@@ -70,4 +74,8 @@ public:
 private:
     std::unordered_map<std::string, Gene> genes_;
     ports::ILoggerPtr logger_;
+    // Cached pointers to the two model genes (performance only; refreshed on copy/move).
+    const Gene* brca1_ = nullptr;
+    const Gene* tp53_ = nullptr;
+    void refreshCache();
 };} // namespace domain

@@ -32,6 +32,10 @@ namespace domain {
         // Run a lifecycle tick for every contained cell
         void live();
 
+        // Optional independent physiological death before the usual annual cycle.
+        void setBackgroundDeath(double probability, std::uint64_t tissue_key);
+        [[nodiscard]] int lastBackgroundDeaths() const { return last_background_deaths_; }
+
         // Stats from last live() call
         [[nodiscard]] int lastDeathCount() const { return last_death_count_; }
         [[nodiscard]] int lastBirthCount() const { return last_birth_count_; }
@@ -53,7 +57,7 @@ namespace domain {
         void setId(std::uint64_t id);
         [[nodiscard]] std::uint64_t id() const;
 
-        // Get biologically viable cells; excludes cells awaiting physical removal.
+        // Get all live cells
         [[nodiscard]] std::vector<ICell*> getLiveCells();
 
         // Get all cells with specific CellLifeStage (requires dynamic_cast to AgenticCell)
@@ -73,6 +77,9 @@ namespace domain {
         std::atomic<std::uint64_t> next_cell_id_{1};
         int last_death_count_ = 0;
         int last_birth_count_ = 0;
+        double background_death_ = 0.0;
+        std::uint64_t background_key_ = 0, background_year_ = 0;
+        int last_background_deaths_ = 0;
         bool saturated_ = false;
         std::size_t max_healthy_cells_ = 1000;
     };

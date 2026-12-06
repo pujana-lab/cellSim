@@ -13,6 +13,7 @@ public:
     virtual void logCell(const std::string& message) = 0;
     virtual void logGenome(const std::string& message) = 0;
     virtual void setVerbose(bool verbose) = 0;
+    virtual bool enabled() const { return true; }
 };
 
 using ILoggerPtr = std::shared_ptr<ILogger>;
