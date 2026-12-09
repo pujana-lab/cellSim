@@ -1,0 +1,170 @@
+VM_NAME ?= brca1-wide-prior
+ZONE ?= europe-west4-a
+MACHINE_TYPE ?= n2d-highcpu-32
+ZIP_PATH ?= /home/luis/Descargas/para_Luis/brca1_onset_abc_package.zip
+OUT_DIR ?= /home/luis/Descargas/para_Luis/results_wide_prior
+EXP104_ZIP ?= /home/luis/CLionProjects/cellSim/experiments/exp_104_version_10_params/reresultadosdelacalibracinabcsmc/BRCA1_ONSET_ABC_turnover.zip
+EXP104_OUT ?= /home/luis/CLionProjects/cellSim/experiments/exp_104_version_10_params/results
+EXP105_ZIP ?= /home/luis/CLionProjects/cellSim/experiments/exp_105_final_turnover/BRCA1_ABC_final_symmetric.zip
+EXP105_OUT ?= /home/luis/CLionProjects/cellSim/experiments/exp_105_final_turnover/results
+THREADS ?= 112
+GEN_BUDGET ?= 50000
+
+.PHONY: help vm-create vm-start vm-stop vm-provision vm-run vm-status vm-ssh vm-fetch vm-delete exp104-provision exp104-run exp104-status exp104-fetch exp105-provision exp105-run exp105-resume exp105-status exp105-fetch
+
+help:
+	@echo "Uso: make -f Makefile.gcp <target>"
+	@echo "  vm-create     - Crea la Spot VM ($(MACHINE_TYPE), Ubuntu 24.04)"
+	@echo "  vm-provision  - Sube zip, instala deps, compila, checksum y test_checkpoint"
+	@echo "  vm-run        - Lanza scripts/run_sensitivity.sh wide en tmux (sesión 'wide')"
+	@echo "  vm-status     - Muestra progreso (diagnostics.csv, STATUS.json, tmux)"
+	@echo "  vm-ssh        - Abre sesión SSH interactiva en la VM"
+	@echo "  vm-fetch      - Descarga runs/wide_prior a $(OUT_DIR) y muestra datos del sistema"
+	@echo "  vm-delete     - Elimina la VM de Google Cloud"
+
+vm-create:
+	gcloud compute instances create $(VM_NAME) \
+		--zone=$(ZONE) \
+		--machine-type=$(MACHINE_TYPE) \
+		--provisioning-model=SPOT \
+		--instance-termination-action=STOP \
+		--image-family=ubuntu-2404-lts-amd64 \
+		--image-project=ubuntu-os-cloud \
+		--boot-disk-size=30GB \
+		--boot-disk-type=pd-standard
+
+vm-provision:
+	gcloud compute scp $(ZIP_PATH) $(VM_NAME):~ --zone=$(ZONE)
+	gcloud compute ssh $(VM_NAME) --zone=$(ZONE) --command "\
+		set -e && \
+		sudo apt-get update && \
+		sudo apt-get install -y build-essential cmake python3-venv unzip tmux && \
+		unzip -o ~/$$(basename $(ZIP_PATH)) -d ~ && \
+		cd ~/brca1_onset_abc && \
+		python3 -m venv .venv && \
+		. .venv/bin/activate && \
+		pip install -r requirements.txt && \
+		scripts/build_macos.sh && \
+		echo '=== SHA256 ===' && \
+		sha256sum build/run_bootstrapping && \
+		echo '=== CHECKPOINT TEST ===' && \
+		python tests/test_checkpoint.py --workdir runs/checkpoint_test"
+
+vm-run:
+	gcloud compute ssh $(VM_NAME) --zone=$(ZONE) --command "\
+		tmux has-session -t wide 2>/dev/null || \
+		tmux new-session -d -s wide 'cd ~/brca1_onset_abc && . .venv/bin/activate && scripts/run_sensitivity.sh wide; exec bash'"
+	@echo "Sesión tmux 'wide' lanzada. Usa 'make -f Makefile.gcp vm-status' para ver el progreso."
+
+vm-status:
+	gcloud compute ssh $(VM_NAME) --zone=$(ZONE) --command "\
+		echo '=== TMUX ===' && (tmux ls || echo 'Sin sesiones tmux') && \
+		echo '=== DIAGNOSTICS ===' && (tail -5 ~/brca1_onset_abc/runs/wide_prior/diagnostics.csv 2>/dev/null || echo 'Aún sin diagnostics.csv') && \
+		echo '=== STATUS.json ===' && (cat ~/brca1_onset_abc/runs/wide_prior/STATUS.json 2>/dev/null || echo 'En ejecución...')"
+
+vm-ssh:
+	gcloud compute ssh $(VM_NAME) --zone=$(ZONE)
+
+vm-fetch:
+	mkdir -p $(OUT_DIR)
+	gcloud compute scp --recurse $(VM_NAME):~/brca1_onset_abc/runs/wide_prior $(OUT_DIR)/ --zone=$(ZONE)
+	@echo "=== DATOS DEL SISTEMA Y BINARIO ==="
+	gcloud compute ssh $(VM_NAME) --zone=$(ZONE) --command "\
+		sha256sum ~/brca1_onset_abc/build/run_bootstrapping && \
+		lsb_release -d && \
+		gcc --version | head -1 && \
+		cmake --version | head -1 && \
+		python3 --version && \
+		nproc"
+
+vm-delete:
+	gcloud compute instances delete $(VM_NAME) --zone=$(ZONE)
+
+vm-start:
+	gcloud compute instances start $(VM_NAME) --zone=$(ZONE)
+
+vm-stop:
+	gcloud compute instances stop $(VM_NAME) --zone=$(ZONE)
+
+exp104-provision:
+	gcloud compute scp $(EXP104_ZIP) $(VM_NAME):~ --zone=$(ZONE)
+	gcloud compute ssh $(VM_NAME) --zone=$(ZONE) --command "\
+		set -e && \
+		unzip -o ~/BRCA1_ONSET_ABC_turnover.zip -d ~ && \
+		cd ~/BRCA1_ONSET_ABC_turnover && \
+		python3 -m venv .venv && \
+		. .venv/bin/activate && \
+		pip install -r requirements.txt && \
+		bash build.sh && \
+		python3 verify.py"
+
+exp104-run:
+	gcloud compute ssh $(VM_NAME) --zone=$(ZONE) --command "\
+		tmux has-session -t exp104 2>/dev/null || \
+		tmux new-session -d -s exp104 'cd ~/BRCA1_ONSET_ABC_turnover && . .venv/bin/activate && THREADS=32 bash run_cloud.sh; exec bash'"
+	@echo "Sesión tmux 'exp104' lanzada. Usa 'make -f Makefile.gcp exp104-status' para ver el progreso."
+
+exp104-status:
+	gcloud compute ssh $(VM_NAME) --zone=$(ZONE) --command "\
+		echo '=== TMUX ===' && (tmux ls || echo 'Sin sesiones tmux') && \
+		echo '=== DIAGNOSTICS ===' && (tail -5 ~/BRCA1_ONSET_ABC_turnover/runs/*/diagnostics.csv 2>/dev/null || echo 'Aún sin diagnostics.csv') && \
+		echo '=== STATUS.json ===' && (cat ~/BRCA1_ONSET_ABC_turnover/runs/*/STATUS.json 2>/dev/null || echo 'En ejecución...')"
+
+exp104-fetch:
+	mkdir -p $(EXP104_OUT)
+	gcloud compute scp --recurse $(VM_NAME):~/BRCA1_ONSET_ABC_turnover/runs $(EXP104_OUT)/ --zone=$(ZONE)
+
+exp105-provision:
+	gcloud compute scp $(EXP105_ZIP) $(VM_NAME):~ --zone=$(ZONE)
+	gcloud compute ssh $(VM_NAME) --zone=$(ZONE) --command "\
+		set -e && \
+		sudo apt-get update && \
+		sudo apt-get install -y build-essential python3-venv unzip tmux && \
+		unzip -o ~/BRCA1_ABC_final_symmetric.zip -d ~ && \
+		cd ~/BRCA1_ABC_final_symmetric && \
+		python3 -m venv .venv && \
+		. .venv/bin/activate && \
+		pip install -r requirements.txt && \
+		bash build.sh && \
+		python3 verify.py"
+
+exp105-run:
+	gcloud compute ssh $(VM_NAME) --zone=$(ZONE) --command "\
+		tmux has-session -t exp105 2>/dev/null || \
+		tmux new-session -d -s exp105 'cd ~/BRCA1_ABC_final_symmetric && . .venv/bin/activate && THREADS=$(THREADS) GEN_BUDGET=$(GEN_BUDGET) bash run_cloud.sh; exec bash'"
+	@echo "Sesión tmux 'exp105' lanzada (THREADS=$(THREADS), GEN_BUDGET=$(GEN_BUDGET)). Usa 'make -f Makefile.gcp exp105-status' para ver el progreso."
+
+exp105-resume:
+	gcloud compute ssh $(VM_NAME) --zone=$(ZONE) --command "\
+		tmux new-session -d -s exp105 'cd ~/BRCA1_ABC_final_symmetric && . .venv/bin/activate && THREADS=$(THREADS) GEN_BUDGET=$(GEN_BUDGET) bash run_cloud.sh; exec bash'"
+	@echo "Sesión tmux 'exp105' reanudada (THREADS=$(THREADS), GEN_BUDGET=$(GEN_BUDGET))."
+
+exp105-status:
+	gcloud compute ssh $(VM_NAME) --zone=$(ZONE) --command "bash ~/BRCA1_ABC_final_symmetric/status.sh"
+
+exp105-fetch:
+	mkdir -p $(EXP105_OUT)
+	gcloud compute scp --recurse $(VM_NAME):~/BRCA1_ABC_final_symmetric/runs/final_turnover $(EXP105_OUT)/ --zone=$(ZONE)
+
+
+# --- Distributed Multi-VM Cluster Targets ---
+CLUSTER_WORKERS ?= brca1-worker-1 brca1-worker-2
+COORD_PORT ?= 8765
+
+cluster-create:
+	@for w in $(CLUSTER_WORKERS); do \
+		gcloud compute instances create $$w --zone=$(ZONE) --machine-type=$(MACHINE_TYPE) --provisioning-model=SPOT --instance-termination-action=STOP --image-family=ubuntu-2404-lts-amd64 --image-project=ubuntu-os-cloud --boot-disk-size=20GB || true; \
+	done
+
+cluster-run:
+	@COORD_IP=$$(gcloud compute instances describe $(VM_NAME) --zone=$(ZONE) --format='get(networkInterfaces[0].networkIP)'); \
+	echo "Coordinator internal IP: $$COORD_IP:$(COORD_PORT)"; \
+	gcloud compute ssh $(VM_NAME) --zone=$(ZONE) --command "tmux new-session -d -s exp105_coord 'cd ~/BRCA1_ABC_final_symmetric && bash scripts/cluster_run.sh coordinator runs/final_turnover 105 $(COORD_PORT); exec bash'"; \
+	for w in $(CLUSTER_WORKERS); do \
+		gcloud compute ssh $$w --zone=$(ZONE) --command "tmux new-session -d -s exp105_worker 'cd ~/BRCA1_ABC_final_symmetric && bash scripts/cluster_run.sh worker http://$$COORD_IP:$(COORD_PORT) 16; exec bash'"; \
+	done
+
+cluster-status:
+	@gcloud compute ssh $(VM_NAME) --zone=$(ZONE) --command "bash ~/BRCA1_ABC_final_symmetric/status.sh"
+
+cluster-fetch: exp105-fetch

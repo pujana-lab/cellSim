@@ -49,3 +49,12 @@ archive_backup/
 _codeql_build_dir/
 _codeql_detected_source_root
 *.zip
+/.agents/plans/2026_12_08-exp_105_final_turnover/BRCA1_ABC_final_symmetric (2)/
+/experiments/exp_105_final_turnover/BRCA1_ABC_final_symmetric/
+/experiments/exp_104_version_10_params/reresultadosdelacalibracinabcsmc/
+/experiments/*/results/
+/experiments/*/results*/
+/experiments/*/*_results/
+/experiments/exp_102_wide_prior_abc/
+/experiments/exp_103_turnover_abc_pilot/
+/experiments/exp_104_version_10_params/
