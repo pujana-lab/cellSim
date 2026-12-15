@@ -13,7 +13,7 @@ OUTDIR="${1:?Usage: sbatch worker_array.slurm <outdir> [threads_per_worker]}"
 THREADS="${2:-${SLURM_CPUS_PER_TASK:-16}}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PKG_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+PKG_ROOT="${SLURM_SUBMIT_DIR}"
 ADDR_FILE="${OUTDIR}/coordinator_addr.txt"
 
 echo "[worker ${SLURM_ARRAY_TASK_ID:-0}] Waiting for ${ADDR_FILE}..."
@@ -40,5 +40,5 @@ fi
 
 exec python3 python/worker.py \
     --coordinator-url "${COORD_URL}" \
-    --threads "${THREADS}" \
+    --threads "${THREADS}" --max-idle-seconds 7200 \
     --worker-id "slurm-${SLURM_JOB_ID:-local}-${SLURM_ARRAY_TASK_ID:-0}"

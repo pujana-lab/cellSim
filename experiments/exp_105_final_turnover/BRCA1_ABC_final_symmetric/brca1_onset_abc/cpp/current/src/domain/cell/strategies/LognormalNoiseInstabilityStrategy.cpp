@@ -1,6 +1,6 @@
 #include "LognormalNoiseInstabilityStrategy.h"
 #include <cmath>
-#include <numbers>
+// <numbers> not available in GCC 9
 #include <limits>
 
 namespace domain {
@@ -20,7 +20,7 @@ namespace domain {
             if (mean <= 0.0) return mean;
             double u1 = std::max(noise->next().u01, std::numeric_limits<double>::min());
             double u2 = noise->next().u01;
-            double z = std::sqrt(-2.0 * std::log(u1)) * std::cos(2.0 * std::numbers::pi_v<double> * u2);
+            double z = std::sqrt(-2.0 * std::log(u1)) * std::cos(2.0 * 3.141592653589793238462643383279502884 * u2);
             return mean * std::exp(sigma_log * z - 0.5 * sigma_log * sigma_log);
         };
 
