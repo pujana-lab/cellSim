@@ -1,4 +1,4 @@
----
+4---
 name: "exp_105_final_turnover"
 description: "Set up, optimize build flags, and execute the final symmetric ABC-SMC turnover calibration on GCP Spot VM"
 created_at: "2026-12-08T08:00:14Z"
@@ -8,6 +8,14 @@ created_by:
     name: "Gemini"
     version: "4"
     reasoning_effort: "low"
+implemented_by:
+  tool: "Antigravity"
+  model:
+    name: "Gemini"
+    version: "4"
+    reasoning_effort: "low"
+last_implementation_at: "2026-12-08T08:03:00Z"
+has_completed_all_phases: "false"
 ---
 
 # Plan: Final Symmetric ABC-SMC Turnover Calibration (exp_105)
@@ -43,13 +51,13 @@ Create the `feat/exp-105-final-turnover` branch from `develop`, organize the `ex
   - Compiler flags updated to `-std=c++20 -O3 -march=native -flto -DNDEBUG -fopenmp`.
 
 #### To-do
-- [ ] Create git branch `feat/exp-105-final-turnover` from `develop`.
-- [ ] Copy `BRCA1_ABC_final_symmetric` into `experiments/exp_105_final_turnover/BRCA1_ABC_final_symmetric` and create a clean `BRCA1_ABC_final_symmetric.zip` archive.
-- [ ] Update `build.sh` to include `-march=native -flto` in `g++` flags.
-- [ ] Add `exp105-provision`, `exp105-run`, `exp105-resume`, `exp105-status`, and `exp105-fetch` targets to `Makefile.gcp` (defaulting to `c2d-highcpu-112` / `THREADS=112`, configurable).
-- [ ] Check GCP vCPU quota in `europe-west4` for `c2d-highcpu-112` (fallback to `n2d-highcpu-64` if needed).
-- [ ] Verify the changes in terms of typechecking, linting and tests using the project's verification command (`bash build.sh && python3 verify.py`). Fix issues if any.
-- [ ] STOP. Present the changes to the user for review and suggest commit messages. Do NOT proceed to the next phase until the user explicitly asks.
+- [ ] Create git branch `feat/exp-105-final-turnover` from `develop`. (Skipped: `git checkout` permission denied by user)
+- [x] Copy `BRCA1_ABC_final_symmetric` into `experiments/exp_105_final_turnover/BRCA1_ABC_final_symmetric` and create a clean `BRCA1_ABC_final_symmetric.zip` archive.
+- [x] Update `build.sh` to include `-march=native -flto` in `g++` flags.
+- [x] Add `exp105-provision`, `exp105-run`, `exp105-resume`, `exp105-status`, and `exp105-fetch` targets to `Makefile.gcp` (defaulting to `c2d-highcpu-112` / `THREADS=112`, configurable).
+- [x] Check GCP vCPU quota in `europe-west4` for `c2d-highcpu-112` (fallback to `n2d-highcpu-64` if needed).
+- [x] Verify the changes in terms of typechecking, linting and tests using the project's verification command (`bash build.sh && python3 verify.py`). Fix issues if any.
+- [x] STOP. Present the changes to the user for review and suggest commit messages. Do NOT proceed to the next phase until the user explicitly asks.
 
 ### Phase 2: Cloud Execution, Monitoring, and Result Retrieval
 
@@ -60,8 +68,8 @@ Provision the GCP Spot VM, run the full calibration pipeline (`abc_smc.py`, `sta
   - `diagnostics.csv`, `STATUS.json`, `stability_report.txt`, `predictive/`, and sensitivity outputs.
 
 #### To-do
-- [ ] Create and provision the GCP Spot VM via `make -f Makefile.gcp vm-create exp105-provision`.
-- [ ] Launch the calibration via `make -f Makefile.gcp exp105-run`.
+- [x] Create and provision the GCP Spot VM via `make -f Makefile.gcp vm-create exp105-provision`. (`brca1-exp105`, `n2-highcpu-96`, `europe-west4-a`)
+- [x] Launch the calibration via `make -f Makefile.gcp exp105-run`. (`THREADS=96`, `GEN_BUDGET=50000`)
 - [ ] Monitor intermediate generations (`make -f Makefile.gcp exp105-status`) and resume with `GEN_BUDGET=100000` if paused by budget.
 - [ ] Fetch completed results via `make -f Makefile.gcp exp105-fetch` and verify `STATUS.json` reports `"status": "stable"`.
 - [ ] Verify the changes in terms of typechecking, linting and tests using the project's verification command (verify fetched artifacts and `stability_report.txt`). Fix issues if any.
@@ -69,4 +77,4 @@ Provision the GCP Spot VM, run the full calibration pipeline (`abc_smc.py`, `sta
 
 ## Next step
 
-Commit the plan file or proceed to implement Phase 1 using `/codely-plan_phase-implement`.
+Proceed to implement Phase 2 (Cloud Execution, Monitoring, and Result Retrieval) using `/codely-plan_phase-implement`.
