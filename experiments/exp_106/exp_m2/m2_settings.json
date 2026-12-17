@@ -1,0 +1,101 @@
+{
+ "experiment": "M2 = M0 + thetaD2 libre + prior de delta_low ampliado",
+ "analysis_id": 263,
+ "control_analysis_id": 264,
+ "engine": "turnover de exp_105 SIN CAMBIOS (engine_sha256 2db609d7129ada509fa5c0b6a7872ae9fb740e71a486dbf4f6188d366bbf1b32), modo de 17 argumentos",
+ "engine_cli": "d xi delta_low nu n_tissues tissue_id0 cap alpha thetaD1 thetaD2 ratio kappa mode tumor_fraction muB muT",
+ "free_parameters": [
+  "beta",
+  "mu",
+  "delta_low",
+  "delta_high",
+  "nu",
+  "thetaD2"
+ ],
+ "prior_definition": "cubo unidad independiente; beta, mu, delta_low y delta_high log-uniformes; nu y thetaD2 uniformes lineales. Restriccion delta_high > delta_low (como M0): propuestas que no la cumplen se rechazan sin simular",
+ "priors": {
+  "beta": {
+   "law": "log-uniform",
+   "low": 0.0005,
+   "high": 0.05
+  },
+  "mu": {
+   "law": "log-uniform",
+   "low": 0.0002,
+   "high": 0.005
+  },
+  "delta_low": {
+   "law": "log-uniform",
+   "low": 0.003,
+   "high": 3.5
+  },
+  "delta_high": {
+   "law": "log-uniform",
+   "low": 0.1,
+   "high": 3.5
+  },
+  "nu": {
+   "law": "uniform",
+   "low": 0.05,
+   "high": 0.6
+  },
+  "thetaD2": {
+   "law": "uniform",
+   "low": 2.0,
+   "high": 80.0
+  }
+ },
+ "derived": {
+  "d": "1/((1-beta)*(1-mu)) - 1   (neutralidad con delta0 = 0)",
+  "xi": "beta/mu",
+  "ratio": "delta_high/delta_low (> 1 por la restriccion)",
+  "tau1": "sqrt(2/((beta+mu)*delta_low))",
+  "tstar": "(thetaD2 - thetaD1)/delta_low",
+  "nstar": "floor((thetaD1-1)/delta_high) + 1"
+ },
+ "fixed": {
+  "thetaD1": 2.0,
+  "kappa": 2.0,
+  "alpha": 1e-05,
+  "cap": 0,
+  "sigmaThetaD2": 0.0,
+  "delta0": 0.0,
+  "tumor_growth": "Bernoulli(nu)",
+  "tumor_fraction": 0.05,
+  "mode": "wide"
+ },
+ "clinical_target": "common.py de exp_105: OBS 4/26/46/58/65/70, LO 2/22/41/52/56/60, HI 7/30/52/65/73/80",
+ "distance": "wSSE de common.py, sin cambios",
+ "abc": {
+  "n": 1000,
+  "tissues": 500,
+  "q": 0.5,
+  "target_eps": 6.0,
+  "target_eps_note": "wSSE = 6: desviacion media de 1 error estandar por edad, el nivel de ruido del dato. Mismo eps en el run de control.",
+  "kernel_definition": "0.75 * (0.9 * 2 weighted covariance + 0.1 * diag(2 weighted covariance) + 0.03^2 I)",
+  "ess_fraction": 0.5,
+  "stable_transitions": 2,
+  "stability_bootstrap": 1000,
+  "max_gens": 25,
+  "gen_budget": 50000,
+  "min_acc": 0.0,
+  "master_seed": 20261218,
+  "stability_quantities": [
+   "beta",
+   "mu",
+   "delta_low",
+   "delta_high",
+   "nu",
+   "thetaD2",
+   "d",
+   "xi",
+   "tau1",
+   "tstar"
+  ]
+ },
+ "after_calibration": {
+  "predictive": "predictive.py con 2000 tejidos por particula (namespace del analysis_id nuevo)",
+  "sensitivity": "sensitivity.py adaptado: escenarios = recortes de beta a [0.001, 0.009] y de delta_low a [0.05, 0.25]"
+ },
+ "control_run": "Mismo settings con thetaD2 fijo = 5 (5 parametros libres): aisla el efecto de liberar thetaD2"
+}
