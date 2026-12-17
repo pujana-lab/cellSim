@@ -1,0 +1,24 @@
+exp_105 BRCA1_ABC_final_symmetric - final review at generation 18 (production ID 262)
+
+STATUS.json = {"generation": 18, "status": "stable"}, written by the coordinator 2026-12-15 01:49 CET.
+Two consecutive stable transitions (gen 16->17 and 17->18), eps = 1.9, ESS >= 50% (gen 18: 63.9%).
+Operational stability, not proof of convergence. Final population = gen 18.
+
+Posterior predictive (predictive.py, 2000 fresh tissues/particle, SLURM 293312, bioc02, 1h55m):
+  posterior-mean penetrance 4.4 / 25.5 / 45.4 / 57.8 / 65.4 / 70.6 % at ages 30-80 (all inside clinical CIs).
+  Per particle the fresh wSSE (median 3.6) is well above the accepted wSSE (median 1.4): accepted
+  distances are optimistic (selection on simulation noise at 500 tissues). See report section 6.
+Prior sensitivity (sensitivity.py, SLURM 293313): penetrance robust across scenarios; xi = muB/muT
+  weakly identified (P(xi<1) = 0.72 vs prior 0.5, 95% CrI 0.25-2.70) and prior-sensitive, as is the
+  predicted founder-genotype mix. See report section 7.
+
+Contents:
+  exp105_final_report_gen18.pdf - report: status, diagnostics, stability, posterior, fit, PPC, sensitivity
+  STATUS.json, settings.json, diagnostics.csv (gens 0-18), environment.txt
+  gen_18.csv, gen_18_summary.json, gen_18_stability.csv - final population
+  stability_history/gen_10..17_stability.csv
+  predictive/summary.csv, predictive/posterior_predictive.json, predictive/settings.json
+  prior_sensitivity.csv
+
+Full return archive (README definition; proposal logs and 1000 per-particle predictive tables included, logs not included - kept on HPC in logs/):
+  BRCA1_final_results.zip = zip -r runs/final_turnover PROTOCOL.md MODEL.md

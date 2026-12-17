@@ -1,0 +1,34 @@
+# exp_105 run environment (HPC IDIBELL), recorded 2026-12-15
+## Git
+af1725131f93dd7d87d869862663d132e7723c0a fix(exp105): align SLURM coordinator params with run_cloud.sh and fallback to -std=c++2a
+ M brca1_onset_abc/cpp/current/src/domain/cell/strategies/LognormalNoiseInstabilityStrategy.cpp
+ M scripts/slurm/worker_array.slurm
+
+## Coordinator host
+bioe01
+Model name:                         Intel Xeon Processor (Cascadelake)
+4
+coordinator.py --analysis-id 262 --master-seed 20261208 --n 1000 --tissues 500 --q 0.5 --target-eps 1.9
+  --ess-fraction 0.5 --stable-transitions 2 --min-acc 0 --max-gens 25 --gen-budget 250000
+  --stability-bootstrap 1000 --host 0.0.0.0 --port 8765
+  runs: 2026-12-09 to 2026-12-10 (gen 0-9, budget 50000; paused), 2026-12-10 to 2026-12-14 10:02 (gen 9-17,
+  stopped by hand during gen 18), 2026-12-14 15:50 to 2026-12-15 01:49 (gen 18 resumed; STATUS stable)
+
+## Worker nodes (build + simulation)
+bioc01, bioc02: AMD EPYC 7713 64-Core Processor; bioc03 (partition bio, drained from 14 Dec)
+SLURM: worker_array.slurm, 16 CPUs/worker, --mem=8G, --time=4-00:00:00, --max-idle-seconds 7200
+  array 292793: 16 workers (bioc01/02/03), cancelled 2026-12-14 10:02:31
+  array 293230: 13 workers ran (bioc01/02), cancelled 2026-12-15 01:49:54 after STATUS.json
+
+## Compiler
+g++ (Ubuntu 9.4.0-1ubuntu1~20.04.2) 9.4.0
+flags: -std=c++2a -O3 -march=native -flto -DNDEBUG -fopenmp (built on compute node, AMD EPYC 7713)
+2db609d7129ada509fa5c0b6a7872ae9fb740e71a486dbf4f6188d366bbf1b32  turnover
+
+## Python
+Python 3.11.12
+numpy==2.4.6
+pandas==3.1.2
+python-dateutil==4.0.0
+scipy==1.17.1
+tzdata==2026.6

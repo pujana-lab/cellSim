@@ -1,0 +1,56 @@
+{
+ "calibration_status": "stable",
+ "generation": 18,
+ "majority_null_conditional_pct": 55.48981634160996,
+ "majority_with_ge25het_conditional_pct": 3.68303887862512,
+ "mixed_conditional_pct": 21.701450973184226,
+ "multifounder_conditional_pct": 49.790706465172335,
+ "particles": 1000,
+ "penetrance": [
+  {
+   "age": 30,
+   "hi": 6.800000000000001,
+   "lo": 1.95,
+   "mean": 4.369296103808184,
+   "median": 4.3
+  },
+  {
+   "age": 40,
+   "hi": 30.22860520814813,
+   "lo": 20.333214142597768,
+   "mean": 25.52592711409709,
+   "median": 25.55
+  },
+  {
+   "age": 50,
+   "hi": 50.25984410292981,
+   "lo": 40.0,
+   "mean": 45.43657509165165,
+   "median": 45.6
+  },
+  {
+   "age": 60,
+   "hi": 62.6,
+   "lo": 52.40876472606956,
+   "mean": 57.75405102482146,
+   "median": 57.85
+  },
+  {
+   "age": 70,
+   "hi": 70.39999999999999,
+   "lo": 59.58956953126422,
+   "mean": 65.38149556772302,
+   "median": 65.45
+  },
+  {
+   "age": 80,
+   "hi": 76.2,
+   "lo": 64.24923529670973,
+   "mean": 70.61055071609644,
+   "median": 70.74480690461945
+  }
+ ],
+ "pure_het_conditional_pct": 26.24990745708284,
+ "pure_null_conditional_pct": 52.04864156973295,
+ "tissues_per_particle": 2000
+}

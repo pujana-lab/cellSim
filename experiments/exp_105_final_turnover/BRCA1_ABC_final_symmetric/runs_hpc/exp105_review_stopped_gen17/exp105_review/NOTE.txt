@@ -1,0 +1,32 @@
+exp_105 BRCA1_ABC_final_symmetric - run STOPPED MANUALLY after generation 17
+(final population = gen 17; automatic stopping rule NOT met)
+
+Stop: 2026-12-14 10:02 CET. SLURM worker array 292793 (16 tasks) cancelled at 10:02:31 and the
+coordinator interrupted (KeyboardInterrupt). No STATUS.json was written.
+
+Generations 0-17 complete. Gen 18 was abandoned after ~8 min (29/1000 accepted, 2,570 simulated)
+and is discarded; its partial state stays on the HPC.
+
+Gen 17: eps = 1.9 (target, held since gen 11), ESS 71.6%, median wSSE 1.307, 0/15 quantities
+failing stability. The protocol requires 2 consecutive stable transitions; only gen 16->17 was
+stable (gen 15->16 failed 1/15: delta_low, median shift). Report gen 17 as a manually terminated
+fixed-eps posterior (protocol deviation), not as "operationally stable".
+
+Contents, per README "Monitoring and return":
+  exp105_report_stopped_gen17.pdf - report: stop status, diagnostics, stability history, posterior, fit
+  settings.json, diagnostics.csv (gens 0-17)
+  final population (gen 17): gen_17.csv, gen_17_summary.json, gen_17_stability.csv
+  stability_history/gen_10..16_stability.csv - stability checks since the previous review (gen 8)
+  environment.txt - CPU, allocation, GCC, Python, pip freeze, engine hash
+
+Kept on HPC, not included (proposal logs, states incl. partial gen 18, coordinator log):
+  ~/cellSim_abc/experiments/exp_105_final_turnover/BRCA1_ABC_final_symmetric/runs/final_turnover/
+
+Pending (same binary/environment, package root on HPC):
+  python python/predictive.py runs/final_turnover --threads <n> --tissues 2000
+  python python/sensitivity.py runs/final_turnover
+  zip -r BRCA1_final_results.zip runs/final_turnover PROTOCOL.md MODEL.md
+
+Resume, only if the decision to stop is reversed (same directory; continues gen 18 from checkpoint):
+  GEN_BUDGET=250000 bash scripts/slurm/launch_coordinator.sh runs/final_turnover 262 8765
+  sbatch scripts/slurm/worker_array.slurm runs/final_turnover

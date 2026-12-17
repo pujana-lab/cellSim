@@ -1,0 +1,60 @@
+{
+ "analysis_id": 262,
+ "code_sha256": {
+  "abc_smc.py": "05b35617491d854f52d533ca097efc5fe2fc6c589a2e8ad97799d2e2711160d9",
+  "common.py": "5e696789ee36231da961cf7d7b8db8416a9d8c1f23244b8e5f9d83e00cbaecc4",
+  "coordinator.py": "060025aa64c5474476c58236c67964daa380fbe03c45237072094313df52fc34",
+  "predictive.py": "e309544ec3b6e4255f94baf2c955d48f2381d3f2b3f1b6a5fd47f983b1fbc7f8",
+  "sensitivity.py": "354385c728d20fc435b9814bbabe7f6f30a71577288100276a455f5219a4a537",
+  "stability.py": "6e72ce653080cdcc67033128545ce8234505a1f2758652d735169e229ebfbd6e",
+  "worker.py": "6d69f9104194c52ac9dfcbf442d0a53ed160c8637f661ce847567952db3eebc1"
+ },
+ "engine_sha256": "2db609d7129ada509fa5c0b6a7872ae9fb740e71a486dbf4f6188d366bbf1b32",
+ "ess_fraction": 0.5,
+ "fixed": {
+  "alpha": 1e-05
+ },
+ "host": "0.0.0.0",
+ "kernel_definition": "0.75 * (0.9 * 2 weighted covariance + 0.1 * diag(2 weighted covariance) + 0.03^2 I)",
+ "master_seed": 20261208,
+ "max_gens": 25,
+ "min_acc": 0.0,
+ "n": 1000,
+ "numpy_bitgen": "PCG64",
+ "numpy_version": "2.4.6",
+ "pandas_version": "3.1.2",
+ "port": 8765,
+ "prefetch": 32,
+ "prior_definition": "independent unit cube; d log-uniform [.025,.10]; muB and muT iid log-uniform [.001,.009]; remaining parameters linear uniform",
+ "prior_low": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "prior_upp": [
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0
+ ],
+ "q": 0.5,
+ "rng_engine": "wide (64-bit tissue ids, std::seed_seq)",
+ "stability_bootstrap": 1000,
+ "stable_transitions": 2,
+ "target_eps": 1.9,
+ "task_timeout": 600.0,
+ "tissues": 500
+}

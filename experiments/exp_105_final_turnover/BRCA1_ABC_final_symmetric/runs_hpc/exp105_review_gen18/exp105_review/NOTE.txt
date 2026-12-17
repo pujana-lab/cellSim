@@ -1,0 +1,26 @@
+exp_105 BRCA1_ABC_final_symmetric - review at generation 18: STOPPING RULE MET
+
+STATUS.json = {"generation": 18, "status": "stable"}, written by the coordinator 2026-12-15 01:49 CET.
+Two consecutive stable transitions (gen 16->17 and 17->18, 0/15 quantities failing in both),
+eps = 1.9 (target, held since gen 11), ESS >= 50% (gen 18: 63.9%).
+Operational stability, not proof of convergence. Final population = gen 18.
+
+History: paused at gen 9 (budget, 10 Dec; see previous interim review); stopped by hand during
+gen 18 (14 Dec 10:02, 29/1000 accepted) and resumed 14 Dec 15:50 from the checkpoint in the same
+directory with identical settings (settings check passed) and worker array 293230. Gen 18 completed
+15 Dec 01:49; no gen 19 was started; workers cancelled afterwards.
+
+Contents:
+  exp105_report_gen18.pdf - report: status, diagnostics, stability history, final posterior, fit
+  STATUS.json, settings.json, diagnostics.csv (gens 0-18)
+  final population (gen 18): gen_18.csv, gen_18_summary.json, gen_18_stability.csv
+  stability_history/gen_10..17_stability.csv - stability checks since the gen 9 review
+  environment.txt - CPU, allocation, GCC, Python, pip freeze, engine hash
+
+Kept on HPC, not included (proposal logs, states, earlier gen CSVs, coordinator log):
+  ~/cellSim_abc/experiments/exp_105_final_turnover/BRCA1_ABC_final_symmetric/runs/final_turnover/
+
+Pending (same binary/environment, package root on HPC):
+  python python/predictive.py runs/final_turnover --threads <n> --tissues 2000
+  python python/sensitivity.py runs/final_turnover
+  zip -r BRCA1_final_results.zip runs/final_turnover PROTOCOL.md MODEL.md   (~5 GB with proposal logs)

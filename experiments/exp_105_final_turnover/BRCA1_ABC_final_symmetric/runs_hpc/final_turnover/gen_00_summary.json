@@ -1,0 +1,18 @@
+{
+ "acc_rate": 1.0,
+ "accepted": 1000,
+ "eps": Infinity,
+ "ess": 999.9999999999998,
+ "ess_pct": 99.99999999999997,
+ "gen": 0,
+ "kernel": "prior",
+ "prior_rejected": 0,
+ "simulated": 1000,
+ "tissue_id_first": 288072046477312,
+ "top1": 0.001,
+ "top5": 0.005,
+ "weighted_wsse_median": 368.4912921043169,
+ "wsse_median": 368.49129210431727,
+ "wsse_q25": 173.9566704298732,
+ "wsse_q75": 739.7916941562455
+}

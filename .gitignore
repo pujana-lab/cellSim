@@ -60,3 +60,9 @@ _codeql_detected_source_root
 /experiments/exp_102_wide_prior_abc/
 /experiments/exp_103_turnover_abc_pilot/
 /experiments/exp_104_version_10_params/
+
+# exp_105 HPC run: large raw outputs stay local (+ copy on HPC); small posteriors/diagnostics are tracked
+/experiments/exp_105_final_turnover/BRCA1_ABC_final_symmetric/runs_hpc/**/gen_*_proposals.csv
+/experiments/exp_105_final_turnover/BRCA1_ABC_final_symmetric/runs_hpc/final_turnover/predictive/particle_*.csv
+/experiments/exp_105_final_turnover/BRCA1_ABC_final_symmetric/runs_hpc/**/coordinator_addr.txt
+/experiments/exp_105_final_turnover/BRCA1_ABC_final_symmetric/runs_hpc/**/.lock
